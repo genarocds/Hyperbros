@@ -25,7 +25,7 @@
 <canvas id="game" width="768" height="512"></canvas>
 <div id="touch">
   <div class="grp"><button data-k="left">◀</button><button data-k="right">▶</button></div>
-  <div class="grp"><button data-k="run">R</button><button data-k="jump">⤒</button></div>
+  <div class="grp"><button data-k="pause" aria-label="Pause game">Ⅱ</button><button data-k="run" aria-label="Run">R</button><button data-k="jump" aria-label="Jump">⤒</button></div>
 </div>
 <script>
 (() => {
@@ -45,11 +45,11 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 // ---------------------------------------------------------------- input
-const input = { left: false, right: false, jump: false, run: false, start: false };
+const input = { left: false, right: false, jump: false, run: false, start: false, pause: false };
 const KEYMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyZ: 'jump',
-  ShiftLeft: 'run', ShiftRight: 'run', KeyX: 'run', Enter: 'start'
+  ShiftLeft: 'run', ShiftRight: 'run', KeyX: 'run', Enter: 'start', Escape: 'pause', KeyP: 'pause'
 };
 addEventListener('keydown', e => {
   const k = KEYMAP[e.code]; if (!k) return;
@@ -57,6 +57,7 @@ addEventListener('keydown', e => {
   if (k === 'jump' || k === 'start') input.start = true;
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) { input[k] = false; if (k === 'start') input.start = false; } });
+addEventListener('blur', () => { input.left = input.right = input.jump = input.run = input.pause = false; });
 
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   const tc = document.getElementById('touch'); tc.style.display = 'flex';
@@ -363,6 +364,11 @@ function updateFx() {
 
 function update() {
   const startEdge = input.start; input.start = false;
+  const pauseEdge = input.pause && !game.pauseHeld;
+  game.pauseHeld = input.pause;
+  if (pauseEdge && game.state === 'play') game.state = 'paused';
+  else if (pauseEdge && game.state === 'paused') game.state = 'play';
+  if (game.state === 'paused') return;
   if (game.state === 'title' || game.state === 'gameover' || game.state === 'won') {
     if (startEdge) startRun();
     return;
@@ -653,7 +659,11 @@ function draw() {
   for (const pp of popups) text(pp.text, pp.x - camX, pp.y, 10, '#fff');
   drawHUD();
 
-  if (game.state === 'title') {
+  if (game.state === 'paused') {
+    ctx.fillStyle = 'rgba(13,15,30,0.72)'; ctx.fillRect(0, 0, VW, VH);
+    text('PAUSED', VW / 2, 190, 34, '#ffcc33', 'center');
+    text('PRESS P / ESC OR Ⅱ TO RESUME', VW / 2, 258, 10, '#fff', 'center');
+  } else if (game.state === 'title') {
     ctx.fillStyle = 'rgba(13,15,30,0.55)'; ctx.fillRect(0, 0, VW, VH);
     text('HYPERBROS', VW / 2, 120, 44, '#ffcc33', 'center');
     text('a tiny platform adventure', VW / 2, 186, 12, '#c9f6ff', 'center');
