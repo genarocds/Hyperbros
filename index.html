@@ -58,6 +58,10 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) { input[k] = false; if (k === 'start') input.start = false; } });
 addEventListener('blur', () => { input.left = input.right = input.jump = input.run = input.pause = false; });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.state === 'play') game.state = 'paused';
+  input.left = input.right = input.jump = input.run = input.pause = false;
+});
 
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   const tc = document.getElementById('touch'); tc.style.display = 'flex';
